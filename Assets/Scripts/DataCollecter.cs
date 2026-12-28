@@ -55,8 +55,8 @@ public class DataCollecter : MonoBehaviour
     public List<long> batchesList = new List<long>(400);
     public List<long> setPassCallsList = new List<long>(400);
     public List<long> trianglesList = new List<long>(400);
-    public List<float> mainThreadMsList = new List<float>(400);
-    public List<float> renderThreadMsList = new List<float>(400);
+    public List<float> mainThreadMsList = new List<float>(4000);
+    public List<float> renderThreadMsList = new List<float>(4000);
     public List<long> totalUsedMemoryList = new List<long>(400);
     public List<long> textureMemoryList = new List<long>(400);
     public List<long> meshMemoryList = new List<long>(400);
@@ -65,8 +65,6 @@ public class DataCollecter : MonoBehaviour
     private ProfilerRecorder _batchesRecorder;
     private ProfilerRecorder _setPassCallsRecorder;
     private ProfilerRecorder _trianglesRecorder;
-    private ProfilerRecorder _mainThreadRecorder;
-    private ProfilerRecorder _renderThreadRecorder;
     private ProfilerRecorder _totalUsedMemoryRecorder;
     private ProfilerRecorder _textureMemoryRecorder;
     private ProfilerRecorder _meshMemoryRecorder;
@@ -89,8 +87,6 @@ public class DataCollecter : MonoBehaviour
         _batchesRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Batches Count");
         _setPassCallsRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Render, "SetPass Calls Count");
         _trianglesRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count");
-        _mainThreadRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Internal, "Main Thread", 1);
-        _renderThreadRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Internal, "Render Thread", 1);
         _totalUsedMemoryRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "Total Used Memory");
         _textureMemoryRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "Texture Memory");
         _meshMemoryRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "Mesh Memory");
@@ -104,8 +100,6 @@ public class DataCollecter : MonoBehaviour
         _batchesRecorder.Dispose();
         _setPassCallsRecorder.Dispose();
         _trianglesRecorder.Dispose();
-        _mainThreadRecorder.Dispose();
-        _renderThreadRecorder.Dispose();
         _totalUsedMemoryRecorder.Dispose();
         _textureMemoryRecorder.Dispose();
         _meshMemoryRecorder.Dispose();
@@ -122,15 +116,15 @@ public class DataCollecter : MonoBehaviour
 
         if (_updateClock)
         {
-            // Registro exacto por fotograma
             float rawFrameTimeMs = rawDelta * 1000f;
             frameTimeMsList.Add(rawFrameTimeMs);
             fpsList.Add(rawDelta > 0f ? 1.0f / rawDelta : 0f);
 
-            // GPU Frame Time (requiere "Frame Timing Stats" activado en Player Settings)
             FrameTimingManager.CaptureFrameTimings();
-            if (FrameTimingManager.GetLatestTimings(1, _frameTimings) > 0 && _frameTimings[0].gpuFrameTime > 0.0)
+            if (FrameTimingManager.GetLatestTimings(1, _frameTimings) > 0)
             {
+                mainThreadMsList.Add((float)_frameTimings[0].cpuMainThreadFrameTime);
+                renderThreadMsList.Add((float)_frameTimings[0].cpuRenderThreadFrameTime);
                 gpuTimeMsList.Add((float)_frameTimings[0].gpuFrameTime);
             }
 
@@ -182,8 +176,6 @@ public class DataCollecter : MonoBehaviour
         if (_batchesRecorder.Valid) batchesList.Add(_batchesRecorder.LastValue);
         if (_setPassCallsRecorder.Valid) setPassCallsList.Add(_setPassCallsRecorder.LastValue);
         if (_trianglesRecorder.Valid) trianglesList.Add(_trianglesRecorder.LastValue);
-        if (_mainThreadRecorder.Valid) mainThreadMsList.Add(_mainThreadRecorder.LastValue * 1e-6f);
-        if (_renderThreadRecorder.Valid) renderThreadMsList.Add(_renderThreadRecorder.LastValue * 1e-6f);
         if (_totalUsedMemoryRecorder.Valid) totalUsedMemoryList.Add(_totalUsedMemoryRecorder.LastValue);
         if (_textureMemoryRecorder.Valid) textureMemoryList.Add(_textureMemoryRecorder.LastValue);
         if (_meshMemoryRecorder.Valid) meshMemoryList.Add(_meshMemoryRecorder.LastValue);
