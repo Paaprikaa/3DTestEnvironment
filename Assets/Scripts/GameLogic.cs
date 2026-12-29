@@ -31,7 +31,8 @@ public class GameLogic : MonoBehaviour
     {
         DataCollecter.Instance.StopClock();
 
-        string fileName = "SessionData_" + DateTime.Now.ToString("dd.MM.yyyy_HH-mm-ss") + ".json";
+        string isDevBuild = Debug.isDebugBuild ? "dev_" : "notdev_";
+        string fileName = "SessionData_" + isDevBuild + DateTime.Now.ToString("dd.MM.yyyy_HH-mm-ss") + ".json";
         string filePath = Path.Combine(Application.persistentDataPath, fileName);
 
         DataCollecter.Instance.SaveToJsonFile(filePath);
